@@ -1,24 +1,23 @@
-import api from './index'
+import api from './client'
 
-export const login = (username, password) => {
-  return api.post('/auth/login', 
-    `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`,
-    {
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded'
-      }
-    }
-  )
-}
+export const authApi = {
+  login: async (username, password) => {
+    const formData = new FormData()
+    formData.append('username', username)
+    formData.append('password', password)
+    const response = await api.post('/auth/login', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+    return response.data
+  },
 
-export const register = (userData) => {
-  return api.post('/auth/register', userData)
-}
+  register: async (userData) => {
+    const response = await api.post('/auth/register', userData)
+    return response.data
+  },
 
-export const getUserInfo = () => {
-  return api.get('/users/me')
-}
-
-export const updateUserInfo = (userData) => {
-  return api.put('/users/me', userData)
+  getCurrentUser: async () => {
+    const response = await api.get('/auth/me')
+    return response.data
+  },
 }
