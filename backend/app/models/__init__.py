@@ -1,6 +1,3 @@
-from app.models.user import User
-from app.models.note import Note
-from app.models.category import Category
-from app.models.tag import Tag
-from app.models.favorite import Favorite
-from app.models.note_tag import NoteTag
+from app.models.models import User, Category, Tag, Article, Comment, article_tags
+
+__all__ = ["User", "Category", "Tag", "Article", "Comment", "article_tags"]
