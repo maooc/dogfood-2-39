@@ -1,24 +1,26 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 from datetime import datetime
 
+
 class TagBase(BaseModel):
-    name: Optional[str] = None
-    color: Optional[str] = "#3b82f6"
+    name: str = Field(..., min_length=1, max_length=30)
+    slug: str = Field(..., min_length=1, max_length=30)
+
 
 class TagCreate(TagBase):
-    name: str
-
-class TagUpdate(TagBase):
     pass
 
-class TagResponse(BaseModel):
+
+class TagUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=1, max_length=30)
+    slug: Optional[str] = Field(None, min_length=1, max_length=30)
+
+
+class TagResponse(TagBase):
     id: int
-    name: str
-    color: str
-    user_id: int
-    note_count: Optional[int] = 0
     created_at: datetime
+    post_count: Optional[int] = 0
 
     class Config:
         from_attributes = True

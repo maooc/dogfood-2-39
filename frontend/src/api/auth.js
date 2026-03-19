@@ -1,24 +1,8 @@
-import api from './index'
+import api from './axios'
 
-export const login = (username, password) => {
-  return api.post('/auth/login', 
-    `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`,
-    {
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded'
-      }
-    }
-  )
-}
-
-export const register = (userData) => {
-  return api.post('/auth/register', userData)
-}
-
-export const getUserInfo = () => {
-  return api.get('/users/me')
-}
-
-export const updateUserInfo = (userData) => {
-  return api.put('/users/me', userData)
+export const authApi = {
+  login: (data) => api.post('/auth/login', data),
+  register: (data) => api.post('/auth/register', data),
+  getCurrentUser: () => api.get('/users/me'),
+  updateProfile: (data) => api.put('/users/me', data)
 }
