@@ -1,19 +1,13 @@
-from app.schemas.schemas import (
-    UserBase, UserCreate, UserLogin, UserResponse,
-    Token, TokenData,
-    CategoryBase, CategoryCreate, CategoryUpdate, CategoryResponse,
-    TagBase, TagCreate, TagUpdate, TagResponse,
-    CommentBase, CommentCreate, CommentResponse,
-    ArticleBase, ArticleCreate, ArticleUpdate, ArticleResponse, ArticleListResponse,
-    PaginatedArticles, PaginatedComments
-)
+from app.schemas.user import UserCreate, UserUpdate, UserResponse, UserLogin, Token
+from app.schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse
+from app.schemas.tag import TagCreate, TagUpdate, TagResponse
+from app.schemas.post import PostCreate, PostUpdate, PostResponse, PostListResponse
+from app.schemas.comment import CommentCreate, CommentUpdate, CommentResponse
 
 __all__ = [
-    "UserBase", "UserCreate", "UserLogin", "UserResponse",
-    "Token", "TokenData",
-    "CategoryBase", "CategoryCreate", "CategoryUpdate", "CategoryResponse",
-    "TagBase", "TagCreate", "TagUpdate", "TagResponse",
-    "CommentBase", "CommentCreate", "CommentResponse",
-    "ArticleBase", "ArticleCreate", "ArticleUpdate", "ArticleResponse", "ArticleListResponse",
-    "PaginatedArticles", "PaginatedComments"
+    "UserCreate", "UserUpdate", "UserResponse", "UserLogin", "Token",
+    "CategoryCreate", "CategoryUpdate", "CategoryResponse",
+    "TagCreate", "TagUpdate", "TagResponse",
+    "PostCreate", "PostUpdate", "PostResponse", "PostListResponse",
+    "CommentCreate", "CommentUpdate", "CommentResponse",
 ]

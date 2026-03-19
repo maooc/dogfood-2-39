@@ -1,135 +1,135 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { useAuth } from '../contexts'
+import { Link, useNavigate } from 'react-router-dom'
+import { authApi } from '../api/auth'
+import { Loader2 } from 'lucide-react'
 
-export default function RegisterPage() {
+export function RegisterPage() {
+  const navigate = useNavigate()
   const [formData, setFormData] = useState({
     username: '',
     email: '',
     password: '',
     confirmPassword: ''
   })
-  const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const { register } = useAuth()
-  const navigate = useNavigate()
+  const [error, setError] = useState('')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setLoading(true)
     setError('')
 
     if (formData.password !== formData.confirmPassword) {
       setError('两次输入的密码不一致')
+      setLoading(false)
       return
     }
-
-    if (formData.password.length < 6) {
-      setError('密码长度至少6位')
-      return
-    }
-
-    setLoading(true)
 
     try {
-      await register({
-        username: formData.username,
-        email: formData.email,
-        password: formData.password
-      })
-      navigate('/login', { state: { message: '注册成功，请登录' } })
+      const { confirmPassword, ...registerData } = formData
+      const response = await authApi.register(registerData)
+      const { access_token, user } = response.data
+      localStorage.setItem('token', access_token)
+      localStorage.setItem('user', JSON.stringify(user))
+      navigate('/')
     } catch (err) {
-      setError(err.response?.data?.detail || '注册失败，请稍后重试')
+      setError(err.message || '注册失败')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-[calc(100vh-200px)] flex items-center justify-center px-4">
-      <div className="max-w-md w-full">
-        <div className="card">
-          <h1 className="text-2xl font-bold text-center text-gray-900 mb-8">注册</h1>
-          
-          {error && (
-            <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-4 text-sm">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                用户名
-              </label>
-              <input
-                type="text"
-                value={formData.username}
-                onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
-                required
-                className="input-field"
-                placeholder="请输入用户名"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                邮箱
-              </label>
-              <input
-                type="email"
-                value={formData.email}
-                onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                required
-                className="input-field"
-                placeholder="请输入邮箱"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                密码
-              </label>
-              <input
-                type="password"
-                value={formData.password}
-                onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-                required
-                className="input-field"
-                placeholder="请输入密码（至少6位）"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                确认密码
-              </label>
-              <input
-                type="password"
-                value={formData.confirmPassword}
-                onChange={(e) => setFormData(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                required
-                className="input-field"
-                placeholder="请再次输入密码"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full btn-primary py-3"
-            >
-              {loading ? '注册中...' : '注册'}
-            </button>
-          </form>
-
-          <p className="text-center text-gray-600 mt-6">
-            已有账号？{' '}
-            <Link to="/login" className="link">
-              立即登录
-            </Link>
-          </p>
+    <div className="card p-8">
+      <h2 className="text-2xl font-bold text-center mb-6">创建账号</h2>
+      
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-lg text-sm">
+          {error}
         </div>
-      </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            用户名
+          </label>
+          <input
+            type="text"
+            required
+            minLength={3}
+            className="input"
+            value={formData.username}
+            onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+            placeholder="请输入用户名（至少3个字符）"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            邮箱
+          </label>
+          <input
+            type="email"
+            required
+            className="input"
+            value={formData.email}
+            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+            placeholder="请输入邮箱"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            密码
+          </label>
+          <input
+            type="password"
+            required
+            minLength={6}
+            className="input"
+            value={formData.password}
+            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+            placeholder="请输入密码（至少6个字符）"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            确认密码
+          </label>
+          <input
+            type="password"
+            required
+            className="input"
+            value={formData.confirmPassword}
+            onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+            placeholder="请再次输入密码"
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full btn-primary flex items-center justify-center gap-2"
+        >
+          {loading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              注册中...
+            </>
+          ) : (
+            '注册'
+          )}
+        </button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-gray-600">
+        已有账号？{' '}
+        <Link to="/login" className="link font-medium">
+          立即登录
+        </Link>
+      </p>
     </div>
   )
 }

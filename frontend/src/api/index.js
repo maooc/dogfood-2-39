@@ -1,6 +1,0 @@
-export { default as api } from './client'
-export { authApi } from './auth'
-export { articleApi } from './articles'
-export { categoryApi } from './categories'
-export { tagApi } from './tags'
-export { commentApi } from './comments'

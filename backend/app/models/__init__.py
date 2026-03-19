@@ -1,3 +1,8 @@
-from app.models.models import User, Category, Tag, Article, Comment, article_tags
+from app.models.user import User
+from app.models.category import Category
+from app.models.tag import Tag
+from app.models.post import Post
+from app.models.comment import Comment
+from app.models.post_tag import post_tag
 
-__all__ = ["User", "Category", "Tag", "Article", "Comment", "article_tags"]
+__all__ = ["User", "Category", "Tag", "Post", "Comment", "post_tag"]

@@ -1,28 +1,9 @@
-import api from './client'
+import api from './axios'
 
-export const tagApi = {
-  getTags: async () => {
-    const response = await api.get('/tags/')
-    return response.data
-  },
-
-  getTag: async (id) => {
-    const response = await api.get(`/tags/${id}`)
-    return response.data
-  },
-
-  createTag: async (tagData) => {
-    const response = await api.post('/tags/', tagData)
-    return response.data
-  },
-
-  updateTag: async (id, tagData) => {
-    const response = await api.put(`/tags/${id}`, tagData)
-    return response.data
-  },
-
-  deleteTag: async (id) => {
-    const response = await api.delete(`/tags/${id}`)
-    return response.data
-  },
+export const tagsApi = {
+  getTags: () => api.get('/tags'),
+  getTag: (id) => api.get(`/tags/${id}`),
+  createTag: (data) => api.post('/tags', data),
+  updateTag: (id, data) => api.put(`/tags/${id}`, data),
+  deleteTag: (id) => api.delete(`/tags/${id}`)
 }

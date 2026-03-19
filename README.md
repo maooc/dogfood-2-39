@@ -1,91 +1,104 @@
-# 博客内容管理系统
+# 博客内容管理系统 (Blog CMS)
 
-一个完整的博客管理与展示平台，采用前后端分离架构开发。
+一个基于 Python FastAPI + React 的全栈博客管理与展示平台。
 
 ## 技术栈
 
 ### 后端
-- Python 3.11
-- FastAPI
-- SQLAlchemy
-- Pydantic
-- JWT 认证
-- SQLite（可切换 PostgreSQL）
+- **Python 3.11**
+- **FastAPI** - 现代、高性能的 Web 框架
+- **SQLAlchemy 2.0** - ORM 数据库操作
+- **Pydantic** - 数据验证和序列化
+- **JWT** - 用户认证
+- **SQLite** - 数据库（支持后续切换 PostgreSQL）
+- **Uvicorn** - ASGI 服务器
 
 ### 前端
-- React 18
-- Vite
-- React Router
-- Axios
-- Tailwind CSS
+- **React 18** - UI 框架
+- **Vite** - 构建工具
+- **React Router** - 路由管理
+- **Axios** - HTTP 请求
+- **Tailwind CSS** - 样式框架
+- **Lucide React** - 图标库
 
 ## 项目结构
 
 ```
-.
+blog-system/
 ├── backend/                 # 后端项目
 │   ├── app/
 │   │   ├── core/           # 核心配置
-│   │   │   ├── config.py   # 配置管理
-│   │   │   └── security.py # 安全相关
+│   │   │   ├── config.py   # 应用配置
+│   │   │   ├── security.py # 安全相关（密码、JWT）
+│   │   │   ├── deps.py     # 依赖注入
+│   │   │   └── exceptions.py # 自定义异常
 │   │   ├── db/             # 数据库
-│   │   │   └── database.py # 数据库连接
+│   │   │   └── database.py # 数据库连接和会话
 │   │   ├── models/         # 数据模型
-│   │   │   └── models.py   # ORM 模型
+│   │   │   ├── user.py
+│   │   │   ├── post.py
+│   │   │   ├── category.py
+│   │   │   ├── tag.py
+│   │   │   └── comment.py
 │   │   ├── schemas/        # Pydantic 模型
-│   │   │   └── schemas.py
 │   │   ├── services/       # 业务逻辑层
 │   │   ├── routers/        # API 路由
-│   │   │   ├── auth.py     # 认证相关
-│   │   │   ├── articles.py # 文章管理
-│   │   │   ├── categories.py # 分类管理
-│   │   │   ├── tags.py     # 标签管理
-│   │   │   └── comments.py # 评论管理
 │   │   └── main.py         # 应用入口
-│   ├── requirements.txt
-│   └── .env
+│   ├── .env                # 环境变量
+│   ├── requirements.txt    # 依赖包
+│   └── run.py              # 启动脚本
 │
 └── frontend/               # 前端项目
     ├── src/
-    │   ├── api/           # API 服务
-    │   ├── components/    # 公共组件
-    │   ├── contexts/      # React Context
-    │   ├── hooks/         # 自定义 Hooks
-    │   ├── layouts/       # 布局组件
-    │   ├── pages/         # 页面组件
-    │   ├── router/        # 路由配置
-    │   └── main.jsx       # 入口文件
+    │   ├── api/            # API 请求
+    │   ├── components/     # 公共组件
+    │   ├── layouts/        # 布局组件
+    │   ├── pages/          # 页面组件
+    │   ├── router/         # 路由配置
+    │   ├── App.jsx
+    │   └── main.jsx
     ├── package.json
-    └── vite.config.js
+    ├── vite.config.js
+    └── tailwind.config.js
 ```
 
-## 快速开始
+## 安装与运行
 
-### 环境要求
-- Python 3.11+
-- Node.js 18+
+### 1. 克隆项目
 
-### 后端安装与运行
+```bash
+cd blog-system
+```
+
+### 2. 后端设置
 
 ```bash
 # 进入后端目录
 cd backend
 
-# 创建虚拟环境
+# 创建虚拟环境（推荐）
 python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# 或 venv\Scripts\activate  # Windows
+
+# 激活虚拟环境
+# macOS/Linux:
+source venv/bin/activate
+# Windows:
+venv\Scripts\activate
 
 # 安装依赖
 pip install -r requirements.txt
 
-# 运行服务
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+# 运行后端服务
+python run.py
 ```
 
-后端服务将在 http://localhost:8000 运行，API 文档地址：http://localhost:8000/docs
+后端服务将在 `http://localhost:8000` 启动。
 
-### 前端安装与运行
+API 文档地址：
+- Swagger UI: http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
+
+### 3. 前端设置
 
 ```bash
 # 进入前端目录
@@ -98,130 +111,181 @@ npm install
 npm run dev
 ```
 
-前端服务将在 http://localhost:5173 运行
+前端服务将在 `http://localhost:5173` 启动。
+
+## 功能模块
+
+### 用户模块
+- 用户注册
+- 用户登录
+- JWT 鉴权
+- 获取/更新当前用户信息
+
+### 文章模块
+- 创建、编辑、删除文章
+- 发布/草稿状态管理
+- 文章详情查询
+- 分页列表（支持搜索、分类筛选）
+- 浏览量统计
+
+### 分类模块
+- 增删改查
+- 文章数量统计
+
+### 标签模块
+- 增删改查
+- 文章关联
+
+### 评论模块
+- 发表评论（支持匿名和登录用户）
+- 删除评论
+- 评论列表查询
 
 ## API 接口说明
 
 ### 认证接口
-
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
-| POST | /auth/register | 用户注册 |
-| POST | /auth/login | 用户登录 |
-| GET | /auth/me | 获取当前用户信息 |
+| POST | /api/v1/auth/register | 用户注册 |
+| POST | /api/v1/auth/login | 用户登录 |
+
+### 用户接口
+| 方法 | 路径 | 描述 |
+|------|------|------|
+| GET | /api/v1/users/me | 获取当前用户信息 |
+| PUT | /api/v1/users/me | 更新当前用户信息 |
+| GET | /api/v1/users/{id} | 获取指定用户信息 |
 
 ### 文章接口
-
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
-| GET | /articles/ | 获取文章列表（支持分页、搜索、分类筛选） |
-| GET | /articles/{id} | 获取文章详情 |
-| POST | /articles/ | 创建文章（需登录） |
-| PUT | /articles/{id} | 更新文章（需登录） |
-| DELETE | /articles/{id} | 删除文章（需登录） |
-| POST | /articles/{id}/publish | 发布文章 |
-| POST | /articles/{id}/unpublish | 取消发布 |
+| GET | /api/v1/posts | 获取已发布文章列表 |
+| GET | /api/v1/posts/all | 获取所有文章（需登录） |
+| GET | /api/v1/posts/{id} | 获取文章详情 |
+| GET | /api/v1/posts/slug/{slug} | 通过 slug 获取文章 |
+| POST | /api/v1/posts | 创建文章（需登录） |
+| PUT | /api/v1/posts/{id} | 更新文章（需登录） |
+| DELETE | /api/v1/posts/{id} | 删除文章（需登录） |
 
 ### 分类接口
-
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
-| GET | /categories/ | 获取分类列表 |
-| GET | /categories/{id} | 获取分类详情 |
-| POST | /categories/ | 创建分类（需管理员） |
-| PUT | /categories/{id} | 更新分类（需管理员） |
-| DELETE | /categories/{id} | 删除分类（需管理员） |
+| GET | /api/v1/categories | 获取分类列表 |
+| GET | /api/v1/categories/{id} | 获取分类详情 |
+| POST | /api/v1/categories | 创建分类（需登录） |
+| PUT | /api/v1/categories/{id} | 更新分类（需登录） |
+| DELETE | /api/v1/categories/{id} | 删除分类（需登录） |
 
 ### 标签接口
-
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
-| GET | /tags/ | 获取标签列表 |
-| GET | /tags/{id} | 获取标签详情 |
-| POST | /tags/ | 创建标签（需管理员） |
-| PUT | /tags/{id} | 更新标签（需管理员） |
-| DELETE | /tags/{id} | 删除标签（需管理员） |
+| GET | /api/v1/tags | 获取标签列表 |
+| GET | /api/v1/tags/{id} | 获取标签详情 |
+| POST | /api/v1/tags | 创建标签（需登录） |
+| PUT | /api/v1/tags/{id} | 更新标签（需登录） |
+| DELETE | /api/v1/tags/{id} | 删除标签（需登录） |
 
 ### 评论接口
-
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
-| GET | /comments/article/{id} | 获取文章评论 |
-| POST | /comments/article/{id} | 发表评论（需登录） |
-| DELETE | /comments/{id} | 删除评论（需登录） |
+| GET | /api/v1/comments/post/{post_id} | 获取文章评论 |
+| GET | /api/v1/comments | 获取所有评论（需登录） |
+| POST | /api/v1/comments | 发表评论 |
+| PUT | /api/v1/comments/{id} | 更新评论（需登录） |
+| DELETE | /api/v1/comments/{id} | 删除评论（需登录） |
 
 ## 页面说明
 
-### 用户端页面
+### 前台页面
+| 路径 | 描述 |
+|------|------|
+| / | 首页 - 文章列表，支持搜索和分类筛选 |
+| /post/:slug | 文章详情页 - 展示文章内容和评论 |
+| /category/:id | 分类筛选页 - 展示指定分类的文章 |
+| /profile | 个人中心 - 查看和编辑个人信息 |
+| /login | 登录页 |
+| /register | 注册页 |
 
-| 页面 | 路径 | 说明 |
-|------|------|------|
-| 首页 | / | 文章列表，支持搜索和筛选 |
-| 登录 | /login | 用户登录 |
-| 注册 | /register | 用户注册 |
-| 文章详情 | /articles/:id | 查看文章内容和评论 |
-| 分类页 | /categories | 按分类浏览文章 |
-| 个人中心 | /profile | 查看个人信息和文章 |
-
-### 管理端页面
-
-| 页面 | 路径 | 说明 |
-|------|------|------|
-| 仪表盘 | /admin | 统计概览 |
-| 文章管理 | /admin/articles | 管理所有文章 |
-| 写文章 | /admin/articles/new | 创建新文章 |
-| 编辑文章 | /admin/articles/:id/edit | 编辑文章 |
-| 分类管理 | /admin/categories | 管理分类 |
-| 标签管理 | /admin/tags | 管理标签 |
-| 评论管理 | /admin/comments | 管理评论 |
+### 后台管理页面
+| 路径 | 描述 |
+|------|------|
+| /admin | 管理后台首页 - 数据统计概览 |
+| /admin/posts | 文章管理 - 文章列表、搜索、删除 |
+| /admin/posts/new | 新建文章 |
+| /admin/posts/edit/:id | 编辑文章 |
+| /admin/categories | 分类管理 |
+| /admin/tags | 标签管理 |
+| /admin/comments | 评论管理 |
 
 ## 配置说明
 
 ### 后端配置 (.env)
 
-```
-DATABASE_URL=sqlite:///./blog.db
-SECRET_KEY=your-secret-key
+```env
+# 应用配置
+APP_NAME=Blog CMS
+DEBUG=true
+SECRET_KEY=your-secret-key-here-change-in-production
+
+# 数据库配置
+# SQLite (开发环境)
+DATABASE_URL=sqlite+aiosqlite:///./blog.db
+# PostgreSQL (生产环境)
+# DATABASE_URL=postgresql+asyncpg://user:password@localhost:5432/blog_db
+
+# JWT配置
+ACCESS_TOKEN_EXPIRE_MINUTES=1440
 ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+# CORS配置
+ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-切换到 PostgreSQL：
-```
-DATABASE_URL=postgresql://user:password@localhost/blog_db
-```
+### 前端配置 (vite.config.js)
 
-## 默认管理员账号
-
-首次运行需要通过注册页面创建账号，然后可在数据库中手动将用户的 `is_admin` 字段设为 `true`。
-
-或使用以下方式创建管理员：
-
-```python
-# 在 backend 目录下执行
-python -c "
-from app.db.database import SessionLocal
-from app.models.models import User
-from app.core.security import get_password_hash
-
-db = SessionLocal()
-user = User(
-    username='admin',
-    email='admin@example.com',
-    hashed_password=get_password_hash('admin123'),
-    is_admin=True
-)
-db.add(user)
-db.commit()
-print('管理员账号创建成功')
-"
+开发服务器代理配置：
+```javascript
+server: {
+  port: 5173,
+  proxy: {
+    '/api': {
+      target: 'http://localhost:8000',
+      changeOrigin: true,
+    }
+  }
+}
 ```
 
-## 开发说明
+## 数据库切换
 
-- 后端使用 FastAPI 自动生成的 Swagger 文档进行 API 测试
-- 前端开发时通过 Vite 代理转发请求到后端
-- 数据库使用 SQLAlchemy ORM，支持迁移
+默认使用 SQLite，如需切换到 PostgreSQL：
+
+1. 安装 PostgreSQL 依赖（已包含在 requirements.txt）
+2. 修改 `.env` 中的数据库连接字符串：
+   ```env
+   DATABASE_URL=postgresql+asyncpg://user:password@localhost:5432/blog_db
+   ```
+3. 重启后端服务，数据库表将自动创建
+
+## 安全特性
+
+- 密码使用 bcrypt 加密存储
+- JWT Token 认证
+- 跨域 (CORS) 配置
+- 统一错误处理
+- 输入数据验证（Pydantic）
+
+## 开发建议
+
+1. **后端开发**
+   - 使用 `python run.py` 启动开发服务器，支持热重载
+   - 访问 `/docs` 查看和测试 API 接口
+   - 修改模型后重启服务即可自动创建表
+
+2. **前端开发**
+   - 使用 `npm run dev` 启动开发服务器
+   - 配置代理后，前端请求直接发送到后端
+   - 使用 Tailwind CSS 工具类快速构建 UI
 
 ## 许可证
 

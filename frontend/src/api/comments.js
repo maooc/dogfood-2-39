@@ -1,28 +1,9 @@
-import api from './client'
+import api from './axios'
 
-export const commentApi = {
-  getArticleComments: async (articleId, params = {}) => {
-    const response = await api.get(`/comments/article/${articleId}`, { params })
-    return response.data
-  },
-
-  getAdminComments: async (params = {}) => {
-    const response = await api.get('/comments/admin', { params })
-    return response.data
-  },
-
-  createComment: async (articleId, commentData) => {
-    const response = await api.post(`/comments/article/${articleId}`, commentData)
-    return response.data
-  },
-
-  deleteComment: async (id) => {
-    const response = await api.delete(`/comments/${id}`)
-    return response.data
-  },
-
-  approveComment: async (id) => {
-    const response = await api.post(`/comments/${id}/approve`)
-    return response.data
-  },
+export const commentsApi = {
+  getComments: (postId) => api.get(`/comments/post/${postId}`),
+  getAllComments: () => api.get('/comments'),
+  createComment: (data) => api.post('/comments', data),
+  updateComment: (id, data) => api.put(`/comments/${id}`, data),
+  deleteComment: (id) => api.delete(`/comments/${id}`)
 }

@@ -1,59 +1,57 @@
-from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.ext.asyncio import AsyncSession
+from typing import List
 from app.db.database import get_db
-from app.schemas.schemas import (
-    CategoryCreate, CategoryUpdate, CategoryResponse
-)
+from app.core.deps import get_current_active_user
+from app.models.user import User
+from app.schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse
 from app.services.category_service import CategoryService
-from app.routers.auth import get_current_active_user, get_current_admin_user
 
 router = APIRouter(prefix="/categories", tags=["分类"])
 
 
-@router.get("/", response_model=list[CategoryResponse])
-def get_categories(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    return CategoryService.get_all(db, skip, limit)
+@router.get("", response_model=List[CategoryResponse])
+async def list_categories(db: AsyncSession = Depends(get_db)):
+    """获取分类列表"""
+    categories = await CategoryService.get_categories_with_count(db)
+    return categories
 
 
 @router.get("/{category_id}", response_model=CategoryResponse)
-def get_category(category_id: int, db: Session = Depends(get_db)):
-    category = CategoryService.get_by_id(db, category_id)
-    if not category:
-        raise HTTPException(status_code=404, detail="分类不存在")
+async def get_category(category_id: int, db: AsyncSession = Depends(get_db)):
+    """获取分类详情"""
+    category = await CategoryService.get_category_by_id(db, category_id)
     return category
 
 
-@router.post("/", response_model=CategoryResponse, status_code=status.HTTP_201_CREATED)
-def create_category(
-    category: CategoryCreate,
-    db: Session = Depends(get_db),
-    current_user = Depends(get_current_admin_user)
+@router.post("", response_model=CategoryResponse, status_code=status.HTTP_201_CREATED)
+async def create_category(
+    category_data: CategoryCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
 ):
-    if CategoryService.get_by_name(db, category.name):
-        raise HTTPException(status_code=400, detail="分类名称已存在")
-    return CategoryService.create(db, category)
+    """创建分类（需要登录）"""
+    category = await CategoryService.create_category(db, category_data)
+    return category
 
 
 @router.put("/{category_id}", response_model=CategoryResponse)
-def update_category(
+async def update_category(
     category_id: int,
-    category: CategoryUpdate,
-    db: Session = Depends(get_db),
-    current_user = Depends(get_current_admin_user)
+    category_data: CategoryUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
 ):
-    updated = CategoryService.update(db, category_id, category)
-    if not updated:
-        raise HTTPException(status_code=404, detail="分类不存在")
-    return updated
+    """更新分类（需要登录）"""
+    category = await CategoryService.update_category(db, category_id, category_data)
+    return category
 
 
-@router.delete("/{category_id}")
-def delete_category(
+@router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_category(
     category_id: int,
-    db: Session = Depends(get_db),
-    current_user = Depends(get_current_admin_user)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
 ):
-    if not CategoryService.delete(db, category_id):
-        raise HTTPException(status_code=404, detail="分类不存在")
-    return {"message": "删除成功"}
+    """删除分类（需要登录）"""
+    await CategoryService.delete_category(db, category_id)

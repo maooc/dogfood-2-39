@@ -1,14 +1,13 @@
 import axios from 'axios'
 
-const API_BASE_URL = '/api'
-
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: '/api/v1',
   headers: {
-    'Content-Type': 'application/json',
-  },
+    'Content-Type': 'application/json'
+  }
 })
 
+// 请求拦截器 - 添加token
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token')
@@ -17,18 +16,24 @@ api.interceptors.request.use(
     }
     return config
   },
-  (error) => Promise.reject(error)
+  (error) => {
+    return Promise.reject(error)
+  }
 )
 
+// 响应拦截器 - 统一错误处理
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const message = error.response?.data?.detail || '请求失败'
+    
     if (error.response?.status === 401) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       window.location.href = '/login'
     }
-    return Promise.reject(error)
+    
+    return Promise.reject({ message, status: error.response?.status })
   }
 )
 

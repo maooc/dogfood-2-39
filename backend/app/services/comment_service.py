@@ -1,60 +1,102 @@
-from typing import Optional, List, Tuple
-from sqlalchemy.orm import Session
-from app.models.models import Comment
-from app.schemas.schemas import CommentCreate
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, desc
+from app.models.comment import Comment
+from app.schemas.comment import CommentCreate, CommentUpdate
+from app.core.exceptions import NotFoundException, ForbiddenException
 
 
 class CommentService:
     @staticmethod
-    def get_by_article(db: Session, article_id: int, skip: int = 0, limit: int = 20) -> Tuple[List[Comment], int]:
-        query = db.query(Comment).filter(
-            Comment.article_id == article_id,
-            Comment.is_approved == True,
-            Comment.parent_id == None
-        )
-        total = query.count()
-        items = query.order_by(Comment.created_at.desc()).offset(skip).limit(limit).all()
-        return items, total
-
-    @staticmethod
-    def get_all(db: Session, skip: int = 0, limit: int = 20) -> Tuple[List[Comment], int]:
-        query = db.query(Comment)
-        total = query.count()
-        items = query.order_by(Comment.created_at.desc()).offset(skip).limit(limit).all()
-        return items, total
-
-    @staticmethod
-    def get_by_id(db: Session, comment_id: int) -> Optional[Comment]:
-        return db.query(Comment).filter(Comment.id == comment_id).first()
-
-    @staticmethod
-    def create(db: Session, comment: CommentCreate, user_id: int, article_id: int) -> Comment:
+    async def create_comment(
+        db: AsyncSession,
+        comment_data: CommentCreate,
+        author_id: int = None
+    ) -> Comment:
         db_comment = Comment(
-            content=comment.content,
-            user_id=user_id,
-            article_id=article_id,
-            parent_id=comment.parent_id
+            content=comment_data.content,
+            post_id=comment_data.post_id,
+            author_id=author_id,
+            author_name=comment_data.author_name,
+            author_email=comment_data.author_email,
+            parent_id=comment_data.parent_id
         )
         db.add(db_comment)
-        db.commit()
-        db.refresh(db_comment)
+        await db.commit()
+        await db.refresh(db_comment)
         return db_comment
 
     @staticmethod
-    def delete(db: Session, comment_id: int) -> bool:
-        db_comment = CommentService.get_by_id(db, comment_id)
-        if not db_comment:
-            return False
-        db.delete(db_comment)
-        db.commit()
-        return True
+    async def get_comment_by_id(db: AsyncSession, comment_id: int) -> Comment:
+        result = await db.execute(select(Comment).where(Comment.id == comment_id))
+        comment = result.scalar_one_or_none()
+        if not comment:
+            raise NotFoundException("评论不存在")
+        return comment
 
     @staticmethod
-    def approve(db: Session, comment_id: int) -> Optional[Comment]:
-        db_comment = CommentService.get_by_id(db, comment_id)
-        if not db_comment:
-            return None
-        db_comment.is_approved = True
-        db.commit()
-        db.refresh(db_comment)
-        return db_comment
+    async def get_comments_by_post(
+        db: AsyncSession,
+        post_id: int,
+        skip: int = 0,
+        limit: int = 100
+    ):
+        # 获取顶级评论
+        result = await db.execute(
+            select(Comment)
+            .where(Comment.post_id == post_id, Comment.parent_id == None)
+            .order_by(desc(Comment.created_at))
+            .offset(skip)
+            .limit(limit)
+        )
+        return result.scalars().all()
+
+    @staticmethod
+    async def get_all_comments(
+        db: AsyncSession,
+        skip: int = 0,
+        limit: int = 100
+    ):
+        result = await db.execute(
+            select(Comment)
+            .order_by(desc(Comment.created_at))
+            .offset(skip)
+            .limit(limit)
+        )
+        return result.scalars().all()
+
+    @staticmethod
+    async def update_comment(
+        db: AsyncSession,
+        comment_id: int,
+        comment_data: CommentUpdate,
+        current_user_id: int
+    ) -> Comment:
+        comment = await CommentService.get_comment_by_id(db, comment_id)
+        
+        # 检查权限：只有评论作者可以修改
+        if comment.author_id != current_user_id:
+            raise ForbiddenException("无权修改此评论")
+        
+        update_data = comment_data.model_dump(exclude_unset=True)
+        for field, value in update_data.items():
+            setattr(comment, field, value)
+        
+        await db.commit()
+        await db.refresh(comment)
+        return comment
+
+    @staticmethod
+    async def delete_comment(
+        db: AsyncSession,
+        comment_id: int,
+        current_user_id: int = None,
+        is_admin: bool = False
+    ):
+        comment = await CommentService.get_comment_by_id(db, comment_id)
+        
+        # 检查权限：评论作者或管理员可以删除
+        if not is_admin and comment.author_id != current_user_id:
+            raise ForbiddenException("无权删除此评论")
+        
+        await db.delete(comment)
+        await db.commit()

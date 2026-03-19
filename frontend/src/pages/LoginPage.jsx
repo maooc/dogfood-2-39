@@ -1,90 +1,96 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../contexts'
+import { Link, useNavigate } from 'react-router-dom'
+import { authApi } from '../api/auth'
+import { Loader2 } from 'lucide-react'
 
-export default function LoginPage() {
+export function LoginPage() {
+  const navigate = useNavigate()
   const [formData, setFormData] = useState({
     username: '',
     password: ''
   })
-  const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const { login } = useAuth()
-  const navigate = useNavigate()
+  const [error, setError] = useState('')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setError('')
     setLoading(true)
+    setError('')
 
     try {
-      await login(formData.username, formData.password)
+      const response = await authApi.login(formData)
+      const { access_token, user } = response.data
+      localStorage.setItem('token', access_token)
+      localStorage.setItem('user', JSON.stringify(user))
       navigate('/')
     } catch (err) {
-      setError(err.response?.data?.detail || '登录失败，请检查用户名和密码')
+      setError(err.message || '登录失败')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-[calc(100vh-200px)] flex items-center justify-center px-4">
-      <div className="max-w-md w-full">
-        <div className="card">
-          <h1 className="text-2xl font-bold text-center text-gray-900 mb-8">登录</h1>
-          
-          {error && (
-            <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-4 text-sm">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                用户名
-              </label>
-              <input
-                type="text"
-                value={formData.username}
-                onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
-                required
-                className="input-field"
-                placeholder="请输入用户名"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                密码
-              </label>
-              <input
-                type="password"
-                value={formData.password}
-                onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-                required
-                className="input-field"
-                placeholder="请输入密码"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full btn-primary py-3"
-            >
-              {loading ? '登录中...' : '登录'}
-            </button>
-          </form>
-
-          <p className="text-center text-gray-600 mt-6">
-            还没有账号？{' '}
-            <a href="/register" className="link">
-              立即注册
-            </a>
-          </p>
+    <div className="card p-8">
+      <h2 className="text-2xl font-bold text-center mb-6">欢迎回来</h2>
+      
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-lg text-sm">
+          {error}
         </div>
-      </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            用户名
+          </label>
+          <input
+            type="text"
+            required
+            className="input"
+            value={formData.username}
+            onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+            placeholder="请输入用户名"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            密码
+          </label>
+          <input
+            type="password"
+            required
+            className="input"
+            value={formData.password}
+            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+            placeholder="请输入密码"
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full btn-primary flex items-center justify-center gap-2"
+        >
+          {loading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              登录中...
+            </>
+          ) : (
+            '登录'
+          )}
+        </button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-gray-600">
+        还没有账号？{' '}
+        <Link to="/register" className="link font-medium">
+          立即注册
+        </Link>
+      </p>
     </div>
   )
 }

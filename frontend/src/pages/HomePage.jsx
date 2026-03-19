@@ -1,174 +1,193 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { articleApi, categoryApi, tagApi } from '../api'
+import { postsApi } from '../api/posts'
+import { categoriesApi } from '../api/categories'
+import { tagsApi } from '../api/tags'
+import { Calendar, User, Eye, Folder, Tag, Search, Loader2 } from 'lucide-react'
 
-export default function HomePage() {
-  const [articles, setArticles] = useState([])
+export function HomePage() {
+  const [posts, setPosts] = useState([])
   const [categories, setCategories] = useState([])
   const [tags, setTags] = useState([])
   const [loading, setLoading] = useState(true)
-  const [pagination, setPagination] = useState({
-    page: 1,
-    total_pages: 1,
-    total: 0
-  })
-  const [filters, setFilters] = useState({
-    search: '',
-    category_id: null,
-    tag_id: null
-  })
+  const [pagination, setPagination] = useState({ total: 0, skip: 0, limit: 10 })
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState(null)
 
   useEffect(() => {
-    loadData()
-    loadSidebarData()
-  }, [filters, pagination.page])
+    fetchPosts()
+    fetchCategories()
+    fetchTags()
+  }, [pagination.skip, selectedCategory])
 
-  const loadData = async () => {
-    setLoading(true)
+  const fetchPosts = async () => {
     try {
       const params = {
-        page: pagination.page,
-        page_size: 10,
-        ...(filters.search && { search: filters.search }),
-        ...(filters.category_id && { category_id: filters.category_id }),
-        ...(filters.tag_id && { tag_id: filters.tag_id })
+        skip: pagination.skip,
+        limit: pagination.limit,
+        search: searchQuery || undefined,
+        category_id: selectedCategory || undefined
       }
-      const data = await articleApi.getArticles(params)
-      setArticles(data.items)
-      setPagination(prev => ({
-        ...prev,
-        total_pages: data.total_pages,
-        total: data.total
-      }))
+      const response = await postsApi.getPosts(params)
+      setPosts(response.data.items)
+      setPagination(prev => ({ ...prev, total: response.data.total }))
     } catch (error) {
-      console.error('加载文章失败:', error)
+      console.error('获取文章失败:', error)
     } finally {
       setLoading(false)
     }
   }
 
-  const loadSidebarData = async () => {
+  const fetchCategories = async () => {
     try {
-      const [categoriesData, tagsData] = await Promise.all([
-        categoryApi.getCategories(),
-        tagApi.getTags()
-      ])
-      setCategories(categoriesData)
-      setTags(tagsData)
+      const response = await categoriesApi.getCategories()
+      setCategories(response.data)
     } catch (error) {
-      console.error('加载侧边栏数据失败:', error)
+      console.error('获取分类失败:', error)
+    }
+  }
+
+  const fetchTags = async () => {
+    try {
+      const response = await tagsApi.getTags()
+      setTags(response.data.slice(0, 10))
+    } catch (error) {
+      console.error('获取标签失败:', error)
     }
   }
 
   const handleSearch = (e) => {
     e.preventDefault()
-    setPagination(prev => ({ ...prev, page: 1 }))
-    loadData()
+    setPagination(prev => ({ ...prev, skip: 0 }))
+    fetchPosts()
   }
 
-  const handleCategoryFilter = (categoryId) => {
-    setFilters(prev => ({
-      ...prev,
-      category_id: categoryId === prev.category_id ? null : categoryId
-    }))
-    setPagination(prev => ({ ...prev, page: 1 }))
-  }
-
-  const handleTagFilter = (tagId) => {
-    setFilters(prev => ({
-      ...prev,
-      tag_id: tagId === prev.tag_id ? null : tagId
-    }))
-    setPagination(prev => ({ ...prev, page: 1 }))
+  const handlePageChange = (newSkip) => {
+    setPagination(prev => ({ ...prev, skip: newSkip }))
   }
 
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('zh-CN', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    })
+    return new Date(dateString).toLocaleDateString('zh-CN')
   }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+      </div>
+    )
+  }
+
+  const totalPages = Math.ceil(pagination.total / pagination.limit)
+  const currentPage = Math.floor(pagination.skip / pagination.limit) + 1
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex flex-col lg:flex-row gap-8">
-        <div className="flex-1">
-          <form onSubmit={handleSearch} className="mb-6">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        {/* 主内容区 */}
+        <div className="lg:col-span-3">
+          {/* 搜索栏 */}
+          <form onSubmit={handleSearch} className="mb-8">
             <div className="flex gap-2">
-              <input
-                type="text"
-                value={filters.search}
-                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                placeholder="搜索文章..."
-                className="input-field"
-              />
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="搜索文章..."
+                  className="input pl-10"
+                />
+              </div>
               <button type="submit" className="btn-primary">
                 搜索
               </button>
             </div>
           </form>
 
-          {loading ? (
-            <div className="text-center py-12">加载中...</div>
-          ) : articles.length === 0 ? (
-            <div className="text-center py-12 text-gray-500">暂无文章</div>
+          {/* 文章列表 */}
+          {posts.length === 0 ? (
+            <div className="text-center py-12 text-gray-500">
+              暂无文章
+            </div>
           ) : (
             <div className="space-y-6">
-              {articles.map((article) => (
-                <article key={article.id} className="card hover:shadow-lg transition-shadow">
-                  <Link to={`/articles/${article.id}`}>
-                    <h2 className="text-xl font-semibold text-gray-900 hover:text-primary-600 mb-2">
-                      {article.title}
-                    </h2>
-                  </Link>
-                  {article.summary && (
-                    <p className="text-gray-600 mb-4 line-clamp-2">{article.summary}</p>
+              {posts.map((post) => (
+                <article key={post.id} className="card p-6 hover:shadow-md transition-shadow">
+                  {post.cover_image && (
+                    <img
+                      src={post.cover_image}
+                      alt={post.title}
+                      className="w-full h-48 object-cover rounded-lg mb-4"
+                    />
                   )}
-                  <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500">
-                    <span>作者: {article.author?.username}</span>
-                    <span>发布于: {formatDate(article.published_at || article.created_at)}</span>
-                    <span>阅读: {article.view_count}</span>
-                    {article.category && (
-                      <span className="bg-gray-100 px-2 py-1 rounded">
-                        {article.category.name}
-                      </span>
-                    )}
+                  <div className="flex items-center gap-4 text-sm text-gray-500 mb-3">
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-4 h-4" />
+                      {formatDate(post.created_at)}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <User className="w-4 h-4" />
+                      {post.author.nickname || post.author.username}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Eye className="w-4 h-4" />
+                      {post.view_count}
+                    </span>
                   </div>
-                  {article.tags?.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-3">
-                      {article.tags.map((tag) => (
+                  <h2 className="text-xl font-bold mb-2">
+                    <Link to={`/post/${post.slug}`} className="hover:text-primary-600 transition-colors">
+                      {post.title}
+                    </Link>
+                  </h2>
+                  <p className="text-gray-600 mb-4 line-clamp-2">
+                    {post.summary || post.content.substring(0, 200)}...
+                  </p>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      {post.category && (
+                        <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-sm">
+                          {post.category.name}
+                        </span>
+                      )}
+                      {post.tags.map((tag) => (
                         <span
                           key={tag.id}
-                          className="text-xs bg-primary-50 text-primary-600 px-2 py-1 rounded cursor-pointer hover:bg-primary-100"
-                          onClick={() => handleTagFilter(tag.id)}
+                          className="px-3 py-1 bg-primary-50 text-primary-600 rounded-full text-sm"
                         >
-                          #{tag.name}
+                          {tag.name}
                         </span>
                       ))}
                     </div>
-                  )}
+                    <Link
+                      to={`/post/${post.slug}`}
+                      className="text-primary-600 hover:text-primary-700 font-medium"
+                    >
+                      阅读更多 →
+                    </Link>
+                  </div>
                 </article>
               ))}
             </div>
           )}
 
-          {pagination.total_pages > 1 && (
+          {/* 分页 */}
+          {totalPages > 1 && (
             <div className="flex justify-center gap-2 mt-8">
               <button
-                onClick={() => setPagination(prev => ({ ...prev, page: prev.page - 1 }))}
-                disabled={pagination.page === 1}
-                className="btn-secondary disabled:opacity-50"
+                onClick={() => handlePageChange(pagination.skip - pagination.limit)}
+                disabled={pagination.skip === 0}
+                className="px-4 py-2 border rounded-lg disabled:opacity-50 hover:bg-gray-50"
               >
                 上一页
               </button>
-              <span className="px-4 py-2 text-gray-600">
-                {pagination.page} / {pagination.total_pages}
+              <span className="px-4 py-2">
+                {currentPage} / {totalPages}
               </span>
               <button
-                onClick={() => setPagination(prev => ({ ...prev, page: prev.page + 1 }))}
-                disabled={pagination.page === pagination.total_pages}
-                className="btn-secondary disabled:opacity-50"
+                onClick={() => handlePageChange(pagination.skip + pagination.limit)}
+                disabled={pagination.skip + pagination.limit >= pagination.total}
+                className="px-4 py-2 border rounded-lg disabled:opacity-50 hover:bg-gray-50"
               >
                 下一页
               </button>
@@ -176,42 +195,56 @@ export default function HomePage() {
           )}
         </div>
 
-        <aside className="w-full lg:w-64 space-y-6">
-          <div className="card">
-            <h3 className="font-semibold text-gray-900 mb-4">分类</h3>
-            <ul className="space-y-2">
+        {/* 侧边栏 */}
+        <aside className="space-y-6">
+          {/* 分类 */}
+          <div className="card p-6">
+            <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
+              <Folder className="w-5 h-5" />
+              分类
+            </h3>
+            <div className="space-y-2">
+              <button
+                onClick={() => setSelectedCategory(null)}
+                className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+                  selectedCategory === null
+                    ? 'bg-primary-50 text-primary-600'
+                    : 'hover:bg-gray-50'
+                }`}
+              >
+                全部文章
+              </button>
               {categories.map((category) => (
-                <li key={category.id}>
-                  <button
-                    onClick={() => handleCategoryFilter(category.id)}
-                    className={`w-full text-left px-2 py-1 rounded text-sm transition-colors ${
-                      filters.category_id === category.id
-                        ? 'bg-primary-100 text-primary-700'
-                        : 'text-gray-600 hover:bg-gray-100'
-                    }`}
-                  >
-                    {category.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="card">
-            <h3 className="font-semibold text-gray-900 mb-4">热门标签</h3>
-            <div className="flex flex-wrap gap-2">
-              {tags.map((tag) => (
                 <button
-                  key={tag.id}
-                  onClick={() => handleTagFilter(tag.id)}
-                  className={`text-sm px-2 py-1 rounded transition-colors ${
-                    filters.tag_id === tag.id
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  key={category.id}
+                  onClick={() => setSelectedCategory(category.id)}
+                  className={`w-full text-left px-3 py-2 rounded-lg transition-colors flex justify-between ${
+                    selectedCategory === category.id
+                      ? 'bg-primary-50 text-primary-600'
+                      : 'hover:bg-gray-50'
                   }`}
                 >
-                  {tag.name}
+                  <span>{category.name}</span>
+                  <span className="text-gray-400 text-sm">({category.post_count || 0})</span>
                 </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 标签云 */}
+          <div className="card p-6">
+            <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
+              <Tag className="w-5 h-5" />
+              热门标签
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {tags.map((tag) => (
+                <span
+                  key={tag.id}
+                  className="px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-sm hover:bg-primary-50 hover:text-primary-600 cursor-pointer transition-colors"
+                >
+                  {tag.name}
+                </span>
               ))}
             </div>
           </div>

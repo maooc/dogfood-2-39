@@ -1,26 +1,48 @@
 import { useState, useEffect } from 'react'
-import { useAuth } from '../contexts'
-import { articleApi } from '../api'
-import { Link } from 'react-router-dom'
+import { authApi } from '../api/auth'
+import { Loader2, User, Mail, FileText, Calendar } from 'lucide-react'
 
-export default function ProfilePage() {
-  const { user } = useAuth()
-  const [articles, setArticles] = useState([])
+export function ProfilePage() {
+  const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [editing, setEditing] = useState(false)
+  const [formData, setFormData] = useState({
+    nickname: '',
+    bio: ''
+  })
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    loadUserArticles()
+    fetchUser()
   }, [])
 
-  const loadUserArticles = async () => {
+  const fetchUser = async () => {
     try {
-      const data = await articleApi.getArticles()
-      const userArticles = data.items.filter(a => a.author_id === user.id)
-      setArticles(userArticles)
+      const response = await authApi.getCurrentUser()
+      setUser(response.data)
+      setFormData({
+        nickname: response.data.nickname || '',
+        bio: response.data.bio || ''
+      })
     } catch (error) {
-      console.error('加载文章失败:', error)
+      console.error('获取用户信息失败:', error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      const response = await authApi.updateProfile(formData)
+      setUser(response.data)
+      localStorage.setItem('user', JSON.stringify(response.data))
+      setEditing(false)
+    } catch (error) {
+      console.error('更新用户信息失败:', error)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -32,62 +54,94 @@ export default function ProfilePage() {
     })
   }
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+      </div>
+    )
+  }
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="card mb-8">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center text-primary-600 text-2xl font-bold">
-            {user?.username?.charAt(0).toUpperCase()}
+      <div className="card p-8">
+        <div className="flex items-center gap-6 mb-8">
+          <div className="w-24 h-24 bg-primary-100 rounded-full flex items-center justify-center">
+            {user?.avatar ? (
+              <img src={user.avatar} alt={user.username} className="w-full h-full rounded-full object-cover" />
+            ) : (
+              <User className="w-12 h-12 text-primary-600" />
+            )}
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">{user?.username}</h1>
-            <p className="text-gray-600">{user?.email}</p>
-            <p className="text-sm text-gray-500 mt-1">
+            <h1 className="text-2xl font-bold text-gray-900">
+              {user?.nickname || user?.username}
+            </h1>
+            <p className="text-gray-500 flex items-center gap-2 mt-1">
+              <Mail className="w-4 h-4" />
+              {user?.email}
+            </p>
+            <p className="text-sm text-gray-400 mt-1">
               注册于 {formatDate(user?.created_at)}
             </p>
           </div>
         </div>
-      </div>
 
-      <div className="card">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-semibold text-gray-900">我的文章</h2>
-          {user?.is_admin && (
-            <Link to="/admin/articles/new" className="btn-primary text-sm">
-              写文章
-            </Link>
-          )}
-        </div>
-
-        {loading ? (
-          <div className="text-center py-8">加载中...</div>
-        ) : articles.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            暂无文章
-          </div>
+        {editing ? (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                昵称
+              </label>
+              <input
+                type="text"
+                value={formData.nickname}
+                onChange={(e) => setFormData({ ...formData, nickname: e.target.value })}
+                className="input"
+                placeholder="设置你的昵称"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                个人简介
+              </label>
+              <textarea
+                value={formData.bio}
+                onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+                rows={4}
+                className="input resize-none"
+                placeholder="介绍一下你自己..."
+              />
+            </div>
+            <div className="flex gap-3">
+              <button
+                type="submit"
+                disabled={saving}
+                className="btn-primary"
+              >
+                {saving ? '保存中...' : '保存'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="btn-secondary"
+              >
+                取消
+              </button>
+            </div>
+          </form>
         ) : (
           <div className="space-y-4">
-            {articles.map((article) => (
-              <div key={article.id} className="border rounded-lg p-4 hover:bg-gray-50">
-                <Link
-                  to={`/articles/${article.id}`}
-                  className="text-lg font-medium text-gray-900 hover:text-primary-600"
-                >
-                  {article.title}
-                </Link>
-                <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
-                  <span className={`px-2 py-1 rounded ${
-                    article.is_published
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-yellow-100 text-yellow-700'
-                  }`}>
-                    {article.is_published ? '已发布' : '草稿'}
-                  </span>
-                  <span>{formatDate(article.created_at)}</span>
-                  <span>阅读: {article.view_count}</span>
-                </div>
-              </div>
-            ))}
+            <div>
+              <h3 className="text-sm font-medium text-gray-500 mb-1">个人简介</h3>
+              <p className="text-gray-700">{user?.bio || '暂无简介'}</p>
+            </div>
+            <button
+              onClick={() => setEditing(true)}
+              className="btn-secondary"
+            >
+              编辑资料
+            </button>
           </div>
         )}
       </div>

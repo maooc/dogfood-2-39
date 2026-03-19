@@ -1,28 +1,9 @@
-import api from './client'
+import api from './axios'
 
-export const categoryApi = {
-  getCategories: async () => {
-    const response = await api.get('/categories/')
-    return response.data
-  },
-
-  getCategory: async (id) => {
-    const response = await api.get(`/categories/${id}`)
-    return response.data
-  },
-
-  createCategory: async (categoryData) => {
-    const response = await api.post('/categories/', categoryData)
-    return response.data
-  },
-
-  updateCategory: async (id, categoryData) => {
-    const response = await api.put(`/categories/${id}`, categoryData)
-    return response.data
-  },
-
-  deleteCategory: async (id) => {
-    const response = await api.delete(`/categories/${id}`)
-    return response.data
-  },
+export const categoriesApi = {
+  getCategories: () => api.get('/categories'),
+  getCategory: (id) => api.get(`/categories/${id}`),
+  createCategory: (data) => api.post('/categories', data),
+  updateCategory: (id, data) => api.put(`/categories/${id}`, data),
+  deleteCategory: (id) => api.delete(`/categories/${id}`)
 }

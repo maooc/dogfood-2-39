@@ -1,88 +1,81 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { AuthProvider, useAuth } from '../contexts'
-import { MainLayout, AdminLayout } from '../layouts'
-import {
-  HomePage,
-  LoginPage,
-  RegisterPage,
-  ArticleDetailPage,
-  CategoryPage,
-  ProfilePage,
-  AdminDashboard,
-  AdminArticles,
-  AdminCategories,
-  AdminTags,
-  AdminComments,
-  ArticleEditor
-} from '../pages'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { MainLayout } from '../layouts/MainLayout'
+import { AdminLayout } from '../layouts/AdminLayout'
+import { AuthLayout } from '../layouts/AuthLayout'
 
-function PrivateRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth()
-  
-  if (loading) {
-    return <div className="flex justify-center items-center min-h-screen">加载中...</div>
+// 页面导入
+import { HomePage } from '../pages/HomePage'
+import { PostDetailPage } from '../pages/PostDetailPage'
+import { CategoryPage } from '../pages/CategoryPage'
+import { ProfilePage } from '../pages/ProfilePage'
+import { LoginPage } from '../pages/LoginPage'
+import { RegisterPage } from '../pages/RegisterPage'
+import { AdminDashboard } from '../pages/admin/AdminDashboard'
+import { AdminPosts } from '../pages/admin/AdminPosts'
+import { AdminPostEdit } from '../pages/admin/AdminPostEdit'
+import { AdminCategories } from '../pages/admin/AdminCategories'
+import { AdminTags } from '../pages/admin/AdminTags'
+import { AdminComments } from '../pages/admin/AdminComments'
+
+// 路由守卫组件
+const ProtectedRoute = ({ children }) => {
+  const token = localStorage.getItem('token')
+  if (!token) {
+    return <Navigate to="/login" replace />
   }
-  
-  return isAuthenticated ? children : <Navigate to="/login" replace />
+  return children
 }
 
-function AdminRoute({ children }) {
-  const { isAdmin, loading } = useAuth()
-  
-  if (loading) {
-    return <div className="flex justify-center items-center min-h-screen">加载中...</div>
+const AdminRoute = ({ children }) => {
+  const token = localStorage.getItem('token')
+  const user = JSON.parse(localStorage.getItem('user') || '{}')
+  if (!token) {
+    return <Navigate to="/login" replace />
   }
-  
-  return isAdmin ? children : <Navigate to="/" replace />
+  return children
 }
 
-function AppRoutes() {
-  return (
-    <Routes>
-      <Route element={<MainLayout />}>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/articles/:id" element={<ArticleDetailPage />} />
-        <Route path="/categories" element={<CategoryPage />} />
-        <Route
-          path="/profile"
-          element={
-            <PrivateRoute>
-              <ProfilePage />
-            </PrivateRoute>
-          }
-        />
-      </Route>
-      
-      <Route
-        path="/admin"
-        element={
-          <AdminRoute>
-            <AdminLayout children={null} />
-          </AdminRoute>
-        }
-      >
-        <Route index element={<AdminDashboard />} />
-        <Route path="articles" element={<AdminArticles />} />
-        <Route path="articles/new" element={<ArticleEditor />} />
-        <Route path="articles/:id/edit" element={<ArticleEditor />} />
-        <Route path="categories" element={<AdminCategories />} />
-        <Route path="tags" element={<AdminTags />} />
-        <Route path="comments" element={<AdminComments />} />
-      </Route>
-      
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
-  )
-}
-
-export default function Router() {
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
-    </BrowserRouter>
-  )
-}
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <MainLayout />,
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: 'post/:slug', element: <PostDetailPage /> },
+      { path: 'category/:id', element: <CategoryPage /> },
+      {
+        path: 'profile',
+        element: (
+          <ProtectedRoute>
+            <ProfilePage />
+          </ProtectedRoute>
+        )
+      }
+    ]
+  },
+  {
+    path: '/',
+    element: <AuthLayout />,
+    children: [
+      { path: 'login', element: <LoginPage /> },
+      { path: 'register', element: <RegisterPage /> }
+    ]
+  },
+  {
+    path: '/admin',
+    element: (
+      <AdminRoute>
+        <AdminLayout />
+      </AdminRoute>
+    ),
+    children: [
+      { index: true, element: <AdminDashboard /> },
+      { path: 'posts', element: <AdminPosts /> },
+      { path: 'posts/new', element: <AdminPostEdit /> },
+      { path: 'posts/edit/:id', element: <AdminPostEdit /> },
+      { path: 'categories', element: <AdminCategories /> },
+      { path: 'tags', element: <AdminTags /> },
+      { path: 'comments', element: <AdminComments /> }
+    ]
+  }
+])
